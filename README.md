@@ -16,7 +16,7 @@ an actual ROS2 Jazzy/Nav2/Gazebo demonstrator. [Setup](docs/robotics.md),
 fault-driven fixes. The 60-scenario study exposes frequent unsafe raw Qwen proposals;
 independent validation prevents their execution.
 
-## Local chat assistant (Chat C1-C3)
+## Local chat assistant (Chat C1-C3.1)
 
 OakGPT includes a private assistant with its own dark "Oak" interface. A browser UI
 streams replies from Qwen3 1.7B (Q4_K_M) served by a local llama.cpp process, with
@@ -61,23 +61,42 @@ fixed in advance still failed, so the adapter stays experimental. A follow-up di
 traced the failure to prompt-cache effects in the check itself, not to the mechanism
 ([C2.1 report](reports/chat/c21/report.md)).
 
-Chat C3 lets OakGPT answer from your own Markdown and text files, with numbered citations
-that open the passage they came from. It searches by keywords (BM25) and by meaning, using
-a local embedding model on the CPU, and fuses the two rankings. It was measured on a
-frozen set of 120 questions about OakGPT's own documentation, which the model cannot have
-seen. Answers were correct for 75% of the answerable test questions, against 4% without
-the documents, and no planted prompt injection took over the default mode. Two criteria
-fixed in advance failed: the model admitted that the documents lacked an answer for only
-67% of the questions that had none (the target was 70%), and too few citations pointed at
-the exact supporting passage. Document answers therefore stay an experimental
-configuration ([C3 report](reports/chat/c3/report.md), [chat guide](docs/chat.md)):
+**Answers from your own documents (Chat C3, C3.1).** Turn on **Docs**, and OakGPT
+answers from your Markdown and text files, with numbered citations that open the passage
+they came from. Everything runs on your computer:
+
+- Search matches each question by keywords (BM25) and by meaning, with a local embedding
+  model.
+- A small reranker model then reads the question with each of the 30 best passages and
+  keeps the 8 most relevant.
+- When no passage is relevant enough, OakGPT says that your documents do not contain the
+  answer, without asking the chat model to guess.
+
+The first version (C3) missed two of its pre-registered criteria and was not adopted.
+C3.1 added the reranker and the relevance gate. It was then measured on a fresh,
+frozen set of 127 questions over invented notes in Swedish and English and OakGPT's own
+documentation. In reasoning mode:
+
+- 84.5% of answerable questions were answered correctly, against 8.2% without the
+  documents.
+- 78.7% of answers cited the passage with the evidence.
+- 72.2% of unanswerable questions were declined.
+
+All five criteria passed, so document answers are part of the default configuration.
+Compared with C3 on the same questions, correct answers rose by 13 points and correct
+citations by 14 points.
+
+Planted instructions in documents still took over 12% of reasoning-mode and 30% of
+fast-mode replies about those documents. The reports discuss this
+([C3.1 report](reports/chat/c31/report.md), [C3 report](reports/chat/c3/report.md),
+[chat guide](docs/chat.md)).
 
 ```powershell
-.\.venv\Scripts\python scripts\fetch_embedding_model.py   # once, 639 MB
-.\.venv\Scripts\oakgpt chat --config configs/chat/qwen3_q4km_rag.json
+.\.venv\Scripts\python scripts\fetch_embedding_model.py   # once, 2 x 639 MB
+.\.venv\Scripts\oakgpt chat --config configs/chat/qwen3_q4km.json
 ```
 
-![OakGPT answering from its own documents](reports/chat/c3/figures/ui-docs-dark-1280.png)
+![OakGPT answering from a folder of notes, with the cited passage and its relevance](reports/chat/c31/figures/ui-rerank-dark-1280.png)
 
 ![OakGPT chat](reports/chat/c1_1/figures/ui-vision-1280.png)
 

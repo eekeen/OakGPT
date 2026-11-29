@@ -250,3 +250,20 @@ def test_rerank_config_and_server_flags(tmp_path):
         DocumentsConfig(tmp_path, tmp_path / "i.json", "bm25", 8, rerank=RerankProfile("u", 4))
     with pytest.raises(ValueError):
         RerankProfile("u", min_relevance=1.5)
+
+
+def test_library_reports_missing_models_instead_of_failing(tmp_path):
+    from oakgpt.chat.app import EmbeddingProfile
+
+    embedding = EmbeddingProfile(
+        "http://127.0.0.1:1",
+        managed=ManagedServer(tmp_path / "llama-server", tmp_path / "missing.gguf", embedding=True),
+    )
+    config = DocumentsConfig(tmp_path, tmp_path / "i.json", "hybrid", 4, embedding=embedding)
+    library = DocumentLibrary(config, tmp_path / "hash-cache.json")
+    assert library.models() == [tmp_path / "llama-server", tmp_path / "missing.gguf"]
+    with pytest.raises(FileNotFoundError, match="missing.gguf"):
+        library.start()
+    library.state, library.error = "unavailable", "Document models missing"
+    with pytest.raises(ValueError, match="missing"):
+        library.reindex()

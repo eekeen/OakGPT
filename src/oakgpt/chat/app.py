@@ -504,7 +504,22 @@ class DocumentLibrary:
         self._processes: list[ManagedProcess] = []
         self._build = threading.Lock()
 
+    def models(self) -> list[Path]:
+        """Server binaries and model files of the managed embedding and reranking servers."""
+        servers = [
+            profile.managed
+            for profile in (self.config.embedding, self.config.rerank)
+            if profile is not None and profile.managed is not None
+        ]
+        return [path for server in servers for path in (server.binary, *server.files())]
+
     def start(self) -> None:
+        missing = [path.name for path in self.models() if not path.is_file()]
+        if missing:
+            raise FileNotFoundError(
+                f"Document search files missing ({', '.join(missing)}); "
+                "run python scripts/fetch_embedding_model.py"
+            )
         try:
             profile = self.config.embedding
             if profile is not None and self.config.method != "bm25":
@@ -534,6 +549,8 @@ class DocumentLibrary:
             self._processes.pop().stop()
 
     def reindex(self) -> dict[str, Any]:
+        if self.state == "unavailable":
+            raise ValueError(self.error or "Document search is unavailable")
         with self._build:
             self.state, self.error = "indexing", None
             started = time.perf_counter()
@@ -632,8 +649,13 @@ def run_chat(config: ChatConfig, open_browser: bool = True) -> None:
         if config.documents is not None:
             library = DocumentLibrary(config.documents, config.storage.parent / "hash-cache.json")
             print("Starting document search ...", flush=True)
-            library.start()
-            library.reindex_async()
+            try:
+                library.start()
+                library.reindex_async()
+            except (OSError, RuntimeError, TimeoutError) as error:
+                # The chat works without documents; the panel shows why they are missing.
+                library.state, library.error = "unavailable", str(error)
+                print(f"Document search unavailable: {error}", flush=True)
 
         def status() -> dict[str, Any]:
             common = {

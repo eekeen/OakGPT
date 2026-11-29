@@ -303,13 +303,13 @@ async function checkDocuments() {
       dot.className = "dot";
       if (status.state === "indexing") { dot.classList.add("loading"); next = 1_500; }
       else if (status.state === "ready") dot.classList.add("loaded");
-      else if (status.state === "error") dot.classList.add("bad");
+      else if (status.state === "error" || status.state === "unavailable") dot.classList.add("bad");
       const counts = status.chunks === undefined
         ? "Not indexed yet"
         : `${status.files} file${status.files === 1 ? "" : "s"} · ${status.chunks} passages`;
       el.librarySummary.textContent = status.state === "indexing" ? `Indexing… ${status.chunks === undefined ? "" : counts}` : counts;
       const folderName = (status.folder || "").split(/[\\/]/).filter(Boolean).pop() || "";
-      el.libraryNote.textContent = status.error || `${status.method} search · ${folderName}`;
+      el.libraryNote.textContent = status.error || `${status.method} search${status.reranker ? " + reranker" : ""} · ${folderName}`;
       el.libraryNote.title = status.folder || "";
     }
   } catch { next = 10_000; }

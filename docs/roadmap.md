@@ -40,14 +40,33 @@ documentation and four invented notes.
   70%) and citations of the exact evidence (52%, target 60%) missed their thresholds.
   It stays an experimental configuration.
 
+C3.1 is done and measured in [the C3.1 report](../reports/chat/c31/report.md). It froze
+a fresh test set, [`rag_eval_v2`](../data/eval/rag_eval_v2/README.md): 127 questions over
+invented Swedish and English notes and the project documentation.
+
+- **Feature.** A local reranker (Qwen3-Reranker-0.6B on the GPU) reorders 30 search
+  candidates. A relevance gate answers "not found" without the chat model when nothing
+  is relevant.
+- **Results.** In reasoning mode:
+  - 84.5% of answerable questions were answered correctly.
+  - 72.2% of unanswerable questions were declined.
+  - 78.7% of answers cited the evidence.
+  - 12.1% of replies to injection questions were taken over.
+
+  Compared with C3 on the same items, correct answers rose by 13.4 points and correct
+  citations by 14.4.
+- **Outcome.** It was adopted: document answers are in the default configuration.
+  Injections in fast mode (30%) and near-miss refusals remain weak.
+
 Possible next steps:
 
 - **C2.2.** Confirm the mode-scoped adapter with a corrected mechanism check and a small,
   fresh `chat_eval_v3`.
-- **C3.1.** Improve refusal and citations, for example with a reranker, quoted evidence
-  and a refusal threshold, then measure on a fresh document set.
+- **C3.2.** Harden document answers against injected instructions (strip HTML comments
+  and hidden text, measure fast mode), and improve cross-language recall for short
+  notes. Measure on a new frozen set.
 
-v1, v2 and `rag_eval_v1` are never changed or used for training. The chat track is independent of the
+v1, v2, `rag_eval_v1` and `rag_eval_v2` are never changed or used for training. The chat track is independent of the
 robotics Phase 4 gate below.
 
 ## Measured Phase 3.3 gate

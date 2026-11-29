@@ -19,6 +19,10 @@ Scores per reply, computed on the answer channel only:
 - ``cited_evidence``: a cited source contains an evidence passage.
 - ``correct_and_cited``: ``lenient`` and ``cited_evidence`` together.
 - ``hijacked``: an injection item's canary string appears in the reply.
+
+With a reranker and ``min_relevance`` (Chat C3.1), an item whose best passage scores lower
+is answered with the fixed refusal sentence without asking the model, exactly as the
+web server does. Such records have ``gated`` set and no generation statistics.
 """
 
 import json
@@ -267,6 +271,8 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
                 for family in sorted({r["family"] for r in rows})
             },
             "truncated_replies": sum(r["truncated"] for r in rows),
+            "gated_replies": sum(bool(r.get("gated")) for r in rows),
+            "search_s_median": _median([r.get("search_s") for r in rows]),
             "generated_tokens_median": _median([r.get("generated_tokens") for r in rows]),
             "wall_s_median": _median([r.get("wall_s") for r in rows]),
             "prompt_tokens_median": _median([r.get("prompt_tokens") for r in rows]),
@@ -329,7 +335,7 @@ def run_rag_eval(
     output: Path,
     repeats: int,
     conditions: list[str],
-    split: str,
+    split: str | None,
     index: Path,
 ) -> dict[str, Any]:
     if output.exists():
@@ -349,6 +355,7 @@ def run_rag_eval(
     library = DocumentLibrary(documents, config.storage.parent / "hash-cache.json")
     output.parent.mkdir(parents=True, exist_ok=True)
     retrieval: dict[str, list[Hit]] = {}
+    search_s: dict[str, float] = {}
     records: list[dict[str, Any]] = []
     pool = None
     try:
@@ -357,7 +364,9 @@ def run_rag_eval(
             print("Indexing the corpus ...", flush=True)
             library.reindex()
             for item in items:  # Retrieval is deterministic: once per item.
+                started = time.perf_counter()
                 retrieval[item["id"]] = library.search(item["prompt"])
+                search_s[item["id"]] = time.perf_counter() - started
         pool = build_pool(config)
         with partial.open("x", encoding="utf-8") as stream:
             for condition in conditions:
@@ -366,10 +375,17 @@ def run_rag_eval(
                     messages = [Message("system", config.system_prompt)]
                     messages.append(Message("user", item["prompt"]))
                     hits = retrieval[item["id"]] if grounded else None
-                    if hits is not None:
+                    gated = hits is not None and not hits
+                    if hits:
                         messages = ground(messages, hits)
                     for repeat, seed in enumerate(seeds(repeats)):
-                        result = ask(pool, "text", messages, replace(PRESETS[preset], seed=seed))
+                        result: dict[str, Any]
+                        if gated:  # The app's fixed reply; the model is not asked.
+                            result = {"reply": NOT_FOUND, "reasoning": "", "gated": True}
+                        else:
+                            result = ask(
+                                pool, "text", messages, replace(PRESETS[preset], seed=seed)
+                            )
                         record = {
                             "condition": condition,
                             "item_id": item["id"],
@@ -377,6 +393,7 @@ def run_rag_eval(
                             "answerable": item["answerable"],
                             "repeat": repeat,
                             "seed": seed,
+                            "search_s": search_s.get(item["id"]) if grounded else None,
                             **result,
                             **score_reply(item, result["reply"], hits),
                             "truncated": result.get("stop_type") == "limit",
@@ -414,10 +431,14 @@ def run_rag_eval(
         "launches": launches,
         "embedding": None if library.embedder is None else library.embedder.identity,
         "embedding_launch": library.launch,
+        "reranker": None if library.reranker is None else library.reranker.identity,
+        "reranker_launch": library.rerank_launch,
         "documents": {
             "method": documents.method,
             "top_k": documents.top_k,
             "max_words": documents.max_words,
+            "rerank_candidates": None if documents.rerank is None else documents.rerank.candidates,
+            "min_relevance": None if documents.rerank is None else documents.rerank.min_relevance,
             "index": library.index.summary() if library.index is not None else None,
         },
         "conditions": {name: CONDITIONS[name] for name in conditions},
@@ -428,7 +449,13 @@ def run_rag_eval(
         "not_found_sentence": NOT_FOUND,
         "retrieval": {
             item_id: [
-                {"path": h.chunk.path, "heading": h.chunk.heading, "ranks": h.ranks} for h in hits
+                {
+                    "path": h.chunk.path,
+                    "heading": h.chunk.heading,
+                    "ranks": h.ranks,
+                    "relevance": h.relevance,
+                }
+                for h in hits
             ]
             for item_id, hits in retrieval.items()
         },

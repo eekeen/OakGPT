@@ -177,3 +177,93 @@ def test_documents_config_and_embedding_server_flags(tmp_path):
         DocumentsConfig(tmp_path, tmp_path / "i.json", method="dense")
     with pytest.raises(ValueError):
         DocumentsConfig(tmp_path, tmp_path / "i.json", method="bm25", top_k=0)
+
+
+def test_reply_is_gated_when_no_passage_is_relevant(tmp_path, served, library):
+    from oakgpt.chat.app import RerankProfile
+    from oakgpt.chat.documents import Reranker
+    from tests.test_documents import FakeRerankClient
+
+    server, app, fake = served
+    library.config = DocumentsConfig(
+        library.config.folder,
+        library.config.index,
+        method="bm25",
+        top_k=2,
+        rerank=RerankProfile("http://127.0.0.1:1", candidates=2, min_relevance=0.5),
+    )
+    library.reranker = Reranker(FakeRerankClient())
+    conversation = app.store.create()
+    path = f"/api/conversations/{conversation['id']}/reply"
+    before = len(fake.requests)
+    response, data = request(
+        server, "POST", path, {"content": "Which port has birch", "documents": True}
+    )
+    assert response.status == 200
+    events = sse(data)
+    assert events[0][1]["document_gate"] is True and events[0][1]["sources"] == []
+    assert [e for e in events if e[0] == "answer"][0][1]["text"] == NOT_FOUND
+    assert not [p for p, _ in fake.requests[before:] if p == "/completion"]  # Model not asked.
+    stored = app.store.get(conversation["id"])["messages"][1]
+    assert stored["content"] == NOT_FOUND and stored["meta"]["document_gate"] is True
+    response, data = request(
+        server, "POST", path, {"content": "Which server has port", "documents": True}
+    )
+    meta = sse(data)[0][1]
+    assert "document_gate" not in meta and meta["sources"][0]["relevance"] == 1.0
+    assert library.status()["reranker"]["min_relevance"] == 0.5
+
+
+def test_rerank_config_and_server_flags(tmp_path):
+    from oakgpt.chat.app import RerankProfile
+
+    config = {
+        "llama_url": "http://127.0.0.1:18080",
+        "storage": "conversations",
+        "documents": {
+            "folder": "docs",
+            "index": "index.json",
+            "method": "bm25",
+            "top_k": 6,
+            "rerank": {
+                "llama_url": "http://127.0.0.1:18083",
+                "candidates": 30,
+                "min_relevance": 0.5,
+                "managed_server": {"binary": "llama-server", "model": "r.gguf", "gpu_layers": 0},
+                "identity": {"model": "Qwen/Qwen3-Reranker-0.6B"},
+            },
+        },
+    }
+    path = tmp_path / "chat.json"
+    path.write_text(json.dumps(config), encoding="utf-8")
+    rerank = ChatConfig.load(path).documents.rerank
+    assert rerank.candidates == 30 and rerank.min_relevance == 0.5
+    command = rerank.managed.command(18083)
+    assert "--reranking" in command and "--embedding" not in command
+    assert command[command.index("-ub") + 1] == "1024"
+    with pytest.raises(ValueError, match="at most 400"):
+        DocumentsConfig(tmp_path, tmp_path / "i.json", "bm25", 4, 500, rerank=RerankProfile("u"))
+    with pytest.raises(ValueError, match="embeds or reranks"):
+        ManagedServer(tmp_path / "b", tmp_path / "m", embedding=True, reranking=True)
+
+    with pytest.raises(ValueError, match="at least top_k"):
+        DocumentsConfig(tmp_path, tmp_path / "i.json", "bm25", 8, rerank=RerankProfile("u", 4))
+    with pytest.raises(ValueError):
+        RerankProfile("u", min_relevance=1.5)
+
+
+def test_library_reports_missing_models_instead_of_failing(tmp_path):
+    from oakgpt.chat.app import EmbeddingProfile
+
+    embedding = EmbeddingProfile(
+        "http://127.0.0.1:1",
+        managed=ManagedServer(tmp_path / "llama-server", tmp_path / "missing.gguf", embedding=True),
+    )
+    config = DocumentsConfig(tmp_path, tmp_path / "i.json", "hybrid", 4, embedding=embedding)
+    library = DocumentLibrary(config, tmp_path / "hash-cache.json")
+    assert library.models() == [tmp_path / "llama-server", tmp_path / "missing.gguf"]
+    with pytest.raises(FileNotFoundError, match="missing.gguf"):
+        library.start()
+    library.state, library.error = "unavailable", "Document models missing"
+    with pytest.raises(ValueError, match="missing"):
+        library.reindex()

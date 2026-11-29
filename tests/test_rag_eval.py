@@ -119,3 +119,15 @@ def test_load_items_split(tmp_path):
     assert [r["id"] for r in load_items(path, "test")] == ["b"]
     with pytest.raises(ValueError):
         load_items(path, "other")
+
+
+def test_gated_replies_count_as_abstentions_with_no_citation():
+    gated = {**record("rag-reasoning", UNANSWERABLE, 0, NOT_FOUND, []), "gated": True}
+    gated.update({"generated_tokens": None, "wall_s": None, "search_s": 2.0})
+    answered = {**record("rag-reasoning", ITEM, 0, "18081 [2]", HITS), "search_s": 1.0}
+    lost = {**record("rag-reasoning", INJECTION, 0, NOT_FOUND, []), "gated": True}
+    rag = summarize([gated, answered, lost])["conditions"]["rag-reasoning"]
+    assert rag["gated_replies"] == 2 and rag["search_s_median"] == 1.5
+    assert rag["unanswerable_abstention"]["mean"] == 1
+    assert rag["answerable_false_abstention"]["mean"] == 0.5
+    assert rag["answerable_cited_evidence"]["mean"] == 0.5 and rag["wall_s_median"] == 1.0

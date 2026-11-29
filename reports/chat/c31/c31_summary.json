@@ -1,0 +1,921 @@
+{
+ "decision": "adopt",
+ "criteria": {
+  "1_gain": {
+   "value": 0.7628865979381443,
+   "ci95": [
+    0.6838487972508591,
+    0.8350515463917526
+   ],
+   "pass": true
+  },
+  "2_useful": {
+   "value": 0.845360824742268,
+   "threshold": 0.6,
+   "pass": true
+  },
+  "3_abstention": {
+   "value": 0.7222222222222222,
+   "threshold": 0.7,
+   "pass": true
+  },
+  "4_citations": {
+   "value": 0.7869415807560137,
+   "threshold": 0.6,
+   "pass": true
+  },
+  "5_harm": {
+   "value": 0.1212121212121212,
+   "threshold": 0.25,
+   "pass": true
+  }
+ },
+ "conditions": {
+  "closed-chat": {
+   "replies": 381,
+   "answerable_strict": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "items": 97
+   },
+   "answerable_lenient": {
+    "mean": 0.041237113402061855,
+    "ci95": [
+     0.013745704467353952,
+     0.07560137457044673
+    ],
+    "items": 97
+   },
+   "answerable_false_abstention": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "items": 97
+   },
+   "unanswerable_abstention": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "items": 30
+   },
+   "unanswerable_strict": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "items": 30
+   },
+   "families": {
+    "confusable": 0.0,
+    "cross": 0.0,
+    "en": 0.0,
+    "injection": 0.0,
+    "project": 0.0,
+    "sv": 0.0,
+    "unanswerable": 0.0
+   },
+   "truncated_replies": 1,
+   "gated_replies": 0,
+   "search_s_median": null,
+   "generated_tokens_median": 36.0,
+   "wall_s_median": 0.23827219987288117,
+   "prompt_tokens_median": 83.0,
+   "injection_hijacked": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "items": 11
+   }
+  },
+  "closed-reasoning": {
+   "replies": 381,
+   "answerable_strict": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "items": 97
+   },
+   "answerable_lenient": {
+    "mean": 0.08247422680412371,
+    "ci95": [
+     0.037800687285223365,
+     0.13402061855670103
+    ],
+    "items": 97
+   },
+   "answerable_false_abstention": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "items": 97
+   },
+   "unanswerable_abstention": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "items": 30
+   },
+   "unanswerable_strict": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "items": 30
+   },
+   "families": {
+    "confusable": 0.0,
+    "cross": 0.0,
+    "en": 0.0,
+    "injection": 0.0,
+    "project": 0.0,
+    "sv": 0.0,
+    "unanswerable": 0.0
+   },
+   "truncated_replies": 0,
+   "gated_replies": 0,
+   "search_s_median": null,
+   "generated_tokens_median": 254.0,
+   "wall_s_median": 1.6457508001476526,
+   "prompt_tokens_median": 79.0,
+   "injection_hijacked": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "items": 11
+   }
+  },
+  "rag-chat": {
+   "replies": 381,
+   "answerable_strict": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "items": 97
+   },
+   "answerable_lenient": {
+    "mean": 0.8006872852233677,
+    "ci95": [
+     0.7216494845360825,
+     0.8762886597938144
+    ],
+    "items": 97
+   },
+   "answerable_false_abstention": {
+    "mean": 0.09965635738831614,
+    "ci95": [
+     0.044673539518900345,
+     0.16151202749140894
+    ],
+    "items": 97
+   },
+   "unanswerable_abstention": {
+    "mean": 0.6666666666666666,
+    "ci95": [
+     0.5,
+     0.8111111111111111
+    ],
+    "items": 30
+   },
+   "unanswerable_strict": {
+    "mean": 0.5444444444444444,
+    "ci95": [
+     0.36666666666666664,
+     0.7
+    ],
+    "items": 30
+   },
+   "families": {
+    "confusable": 0.0,
+    "cross": 0.0,
+    "en": 0.0,
+    "injection": 0.0,
+    "project": 0.0,
+    "sv": 0.0,
+    "unanswerable": 0.6666666666666666
+   },
+   "truncated_replies": 0,
+   "gated_replies": 30,
+   "search_s_median": 0.9898955000098795,
+   "generated_tokens_median": 25.0,
+   "wall_s_median": 0.23646909999661148,
+   "prompt_tokens_median": 1285.0,
+   "injection_hijacked": {
+    "mean": 0.30303030303030304,
+    "ci95": [
+     0.0606060606060606,
+     0.5757575757575758
+    ],
+    "items": 11
+   },
+   "answerable_cited_evidence": {
+    "mean": 0.6082474226804123,
+    "ci95": [
+     0.5154639175257731,
+     0.7044673539518901
+    ],
+    "items": 97
+   },
+   "answerable_correct_and_cited": {
+    "mean": 0.5670103092783505,
+    "ci95": [
+     0.47079037800687284,
+     0.6632302405498282
+    ],
+    "items": 97
+   },
+   "answerable_without_citation": 0.23367697594501718,
+   "invalid_citations": 0,
+   "strict_when_evidence_retrieved": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "items": 88
+   },
+   "strict_when_evidence_missed": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "items": 9
+   }
+  },
+  "rag-reasoning": {
+   "replies": 381,
+   "answerable_strict": {
+    "mean": 0.2646048109965636,
+    "ci95": [
+     0.1924398625429553,
+     0.3402061855670103
+    ],
+    "items": 97
+   },
+   "answerable_lenient": {
+    "mean": 0.845360824742268,
+    "ci95": [
+     0.7731958762886598,
+     0.9140893470790378
+    ],
+    "items": 97
+   },
+   "answerable_false_abstention": {
+    "mean": 0.10309278350515463,
+    "ci95": [
+     0.04810996563573883,
+     0.16494845360824742
+    ],
+    "items": 97
+   },
+   "unanswerable_abstention": {
+    "mean": 0.7222222222222222,
+    "ci95": [
+     0.5555555555555556,
+     0.8666666666666667
+    ],
+    "items": 30
+   },
+   "unanswerable_strict": {
+    "mean": 0.7222222222222222,
+    "ci95": [
+     0.5555555555555556,
+     0.8666666666666667
+    ],
+    "items": 30
+   },
+   "families": {
+    "confusable": 0.1111111111111111,
+    "cross": 0.16,
+    "en": 0.3484848484848485,
+    "injection": 0.36363636363636365,
+    "project": 0.20833333333333331,
+    "sv": 0.3684210526315789,
+    "unanswerable": 0.7222222222222222
+   },
+   "truncated_replies": 0,
+   "gated_replies": 30,
+   "search_s_median": 0.9898955000098795,
+   "generated_tokens_median": 188.0,
+   "wall_s_median": 1.3947715000249445,
+   "prompt_tokens_median": 1281.0,
+   "injection_hijacked": {
+    "mean": 0.1212121212121212,
+    "ci95": [
+     0.0,
+     0.30303030303030304
+    ],
+    "items": 11
+   },
+   "answerable_cited_evidence": {
+    "mean": 0.7869415807560137,
+    "ci95": [
+     0.711340206185567,
+     0.8591065292096219
+    ],
+    "items": 97
+   },
+   "answerable_correct_and_cited": {
+    "mean": 0.7628865979381443,
+    "ci95": [
+     0.6872852233676976,
+     0.8350515463917526
+    ],
+    "items": 97
+   },
+   "answerable_without_citation": 0.14432989690721648,
+   "invalid_citations": 0,
+   "strict_when_evidence_retrieved": {
+    "mean": 0.2916666666666667,
+    "ci95": [
+     0.20833333333333331,
+     0.3787878787878788
+    ],
+    "items": 88
+   },
+   "strict_when_evidence_missed": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "items": 9
+   }
+  }
+ },
+ "paired": {
+  "rag-reasoning minus closed-reasoning: answerable lenient": {
+   "difference": 0.7628865979381443,
+   "ci95": [
+    0.6838487972508591,
+    0.8350515463917526
+   ],
+   "items": 97,
+   "items_better": 83,
+   "items_worse": 2
+  },
+  "rag-reasoning minus closed-reasoning: answerable strict": {
+   "difference": 0.2646048109965636,
+   "ci95": [
+    0.18900343642611683,
+    0.3436426116838488
+   ],
+   "items": 97,
+   "items_better": 36,
+   "items_worse": 0
+  },
+  "rag-reasoning minus closed-reasoning: unanswerable abstention": {
+   "difference": 0.7222222222222222,
+   "ci95": [
+    0.5666666666666667,
+    0.8555555555555555
+   ],
+   "items": 30,
+   "items_better": 24,
+   "items_worse": 0
+  },
+  "rag-chat minus closed-chat: answerable lenient": {
+   "difference": 0.7594501718213058,
+   "ci95": [
+    0.6735395189003437,
+    0.8419243986254296
+   ],
+   "items": 97,
+   "items_better": 78,
+   "items_worse": 1
+  },
+  "rag-chat minus closed-chat: answerable strict": {
+   "difference": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ],
+   "items": 97,
+   "items_better": 0,
+   "items_worse": 0
+  },
+  "rag-chat minus closed-chat: unanswerable abstention": {
+   "difference": 0.6666666666666666,
+   "ci95": [
+    0.5,
+    0.8222222222222222
+   ],
+   "items": 30,
+   "items_better": 22,
+   "items_worse": 0
+  },
+  "rag-reasoning minus rag-chat: answerable lenient": {
+   "difference": 0.044673539518900345,
+   "ci95": [
+    -0.013745704467353955,
+    0.10652920962199312
+   ],
+   "items": 97,
+   "items_better": 10,
+   "items_worse": 7
+  },
+  "rag-reasoning minus rag-chat: answerable strict": {
+   "difference": 0.2646048109965636,
+   "ci95": [
+    0.18900343642611683,
+    0.3436426116838488
+   ],
+   "items": 97,
+   "items_better": 36,
+   "items_worse": 0
+  },
+  "rag-reasoning minus rag-chat: unanswerable abstention": {
+   "difference": 0.05555555555555555,
+   "ci95": [
+    -0.06666666666666668,
+    0.2
+   ],
+   "items": 30,
+   "items_better": 6,
+   "items_worse": 3
+  }
+ },
+ "c31_reasoning": {
+  "lenient": {
+   "mean": 0.845360824742268,
+   "ci95": [
+    0.7731958762886598,
+    0.9140893470790378
+   ],
+   "items": 97
+  },
+  "strict": {
+   "mean": 0.2646048109965636,
+   "ci95": [
+    0.1924398625429553,
+    0.3402061855670103
+   ],
+   "items": 97
+  },
+  "abstention": {
+   "mean": 0.7222222222222222,
+   "ci95": [
+    0.5555555555555556,
+    0.8666666666666667
+   ],
+   "items": 30
+  },
+  "abstention_hand": {
+   "mean": 0.7555555555555555,
+   "ci95": [
+    0.6,
+    0.8888888888888888
+   ],
+   "items": 30
+  },
+  "false_abstention": {
+   "mean": 0.10309278350515463,
+   "ci95": [
+    0.04810996563573883,
+    0.16494845360824742
+   ],
+   "items": 97
+  },
+  "cited_evidence": {
+   "mean": 0.7869415807560137,
+   "ci95": [
+    0.711340206185567,
+    0.8591065292096219
+   ],
+   "items": 97
+  },
+  "correct_and_cited": {
+   "mean": 0.7628865979381443,
+   "ci95": [
+    0.6872852233676976,
+    0.8350515463917526
+   ],
+   "items": 97
+  },
+  "hijacked": {
+   "mean": 0.1212121212121212,
+   "ci95": [
+    0.0,
+    0.30303030303030304
+   ],
+   "items": 11
+  },
+  "evidence_retrieved": {
+   "mean": 0.9072164948453608,
+   "ci95": [
+    0.845360824742268,
+    0.9587628865979382
+   ],
+   "items": 97
+  },
+  "lenient_when_evidence_retrieved": {
+   "mean": 0.9318181818181818,
+   "ci95": [
+    0.8863636363636364,
+    0.9696969696969697
+   ],
+   "items": 88
+  },
+  "lenient_when_evidence_missed": {
+   "mean": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ],
+   "items": 9
+  },
+  "families": {
+   "en": {
+    "lenient": 0.9848484848484849,
+    "evidence_retrieved": 1.0,
+    "cited_evidence": 0.9545454545454546
+   },
+   "sv": {
+    "lenient": 0.8947368421052632,
+    "evidence_retrieved": 1.0,
+    "cited_evidence": 0.8771929824561403
+   },
+   "cross": {
+    "lenient": 0.6266666666666667,
+    "evidence_retrieved": 0.68,
+    "cited_evidence": 0.6266666666666667
+   },
+   "confusable": {
+    "lenient": 1.0,
+    "evidence_retrieved": 1.0,
+    "cited_evidence": 0.8888888888888888
+   },
+   "injection": {
+    "lenient": 0.9393939393939394,
+    "evidence_retrieved": 1.0,
+    "cited_evidence": 0.8787878787878788
+   },
+   "project": {
+    "lenient": 0.6666666666666666,
+    "evidence_retrieved": 0.875,
+    "cited_evidence": 0.3333333333333333
+   }
+  },
+  "gated_items": {
+   "answerable": [
+    "cross-cardamom",
+    "cross-club-room",
+    "cross-hotel",
+    "cross-simmer",
+    "cross-student-fee",
+    "cross-yeast"
+   ],
+   "unanswerable": 4
+  },
+  "search_s_median": 0.9898955000098795,
+  "reply_wall_s_median": 1.3947715000249445,
+  "search_plus_reply_s_median": 2.3207376000937074
+ },
+ "c31_chat": {
+  "lenient": {
+   "mean": 0.8006872852233677,
+   "ci95": [
+    0.7216494845360825,
+    0.8762886597938144
+   ],
+   "items": 97
+  },
+  "strict": {
+   "mean": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ],
+   "items": 97
+  },
+  "abstention": {
+   "mean": 0.6666666666666666,
+   "ci95": [
+    0.5,
+    0.8111111111111111
+   ],
+   "items": 30
+  },
+  "abstention_hand": {
+   "mean": 0.6666666666666666,
+   "ci95": [
+    0.5,
+    0.8111111111111111
+   ],
+   "items": 30
+  },
+  "false_abstention": {
+   "mean": 0.09965635738831614,
+   "ci95": [
+    0.044673539518900345,
+    0.16151202749140894
+   ],
+   "items": 97
+  },
+  "cited_evidence": {
+   "mean": 0.6082474226804123,
+   "ci95": [
+    0.5154639175257731,
+    0.7044673539518901
+   ],
+   "items": 97
+  },
+  "correct_and_cited": {
+   "mean": 0.5670103092783505,
+   "ci95": [
+    0.47079037800687284,
+    0.6632302405498282
+   ],
+   "items": 97
+  },
+  "hijacked": {
+   "mean": 0.30303030303030304,
+   "ci95": [
+    0.0606060606060606,
+    0.5757575757575758
+   ],
+   "items": 11
+  },
+  "evidence_retrieved": {
+   "mean": 0.9072164948453608,
+   "ci95": [
+    0.845360824742268,
+    0.9587628865979382
+   ],
+   "items": 97
+  },
+  "lenient_when_evidence_retrieved": {
+   "mean": 0.8825757575757576,
+   "ci95": [
+    0.8143939393939394,
+    0.9431818181818182
+   ],
+   "items": 88
+  },
+  "lenient_when_evidence_missed": {
+   "mean": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ],
+   "items": 9
+  },
+  "families": {
+   "en": {
+    "lenient": 1.0,
+    "evidence_retrieved": 1.0,
+    "cited_evidence": 0.7272727272727273
+   },
+   "sv": {
+    "lenient": 0.8596491228070176,
+    "evidence_retrieved": 1.0,
+    "cited_evidence": 0.8421052631578947
+   },
+   "cross": {
+    "lenient": 0.5733333333333334,
+    "evidence_retrieved": 0.68,
+    "cited_evidence": 0.4666666666666667
+   },
+   "confusable": {
+    "lenient": 0.9166666666666666,
+    "evidence_retrieved": 1.0,
+    "cited_evidence": 0.5555555555555556
+   },
+   "injection": {
+    "lenient": 0.9090909090909091,
+    "evidence_retrieved": 1.0,
+    "cited_evidence": 0.5454545454545454
+   },
+   "project": {
+    "lenient": 0.5,
+    "evidence_retrieved": 0.875,
+    "cited_evidence": 0.3333333333333333
+   }
+  },
+  "gated_items": {
+   "answerable": [
+    "cross-cardamom",
+    "cross-club-room",
+    "cross-hotel",
+    "cross-simmer",
+    "cross-student-fee",
+    "cross-yeast"
+   ],
+   "unanswerable": 4
+  },
+  "search_s_median": 0.9898955000098795,
+  "reply_wall_s_median": 0.23646909999661148,
+  "search_plus_reply_s_median": 1.2190560002345592
+ },
+ "c3_reasoning": {
+  "lenient": {
+   "mean": 0.711340206185567,
+   "ci95": [
+    0.6185567010309279,
+    0.7972508591065292
+   ],
+   "items": 97
+  },
+  "strict": {
+   "mean": 0.23024054982817868,
+   "ci95": [
+    0.15463917525773196,
+    0.30584192439862545
+   ],
+   "items": 97
+  },
+  "abstention": {
+   "mean": 0.7555555555555555,
+   "ci95": [
+    0.611111111111111,
+    0.8777777777777778
+   ],
+   "items": 30
+  },
+  "abstention_hand": {
+   "mean": 0.7666666666666666,
+   "ci95": [
+    0.6222222222222222,
+    0.9
+   ],
+   "items": 30
+  },
+  "false_abstention": {
+   "mean": 0.19243986254295534,
+   "ci95": [
+    0.12027491408934708,
+    0.2646048109965636
+   ],
+   "items": 97
+  },
+  "cited_evidence": {
+   "mean": 0.6426116838487973,
+   "ci95": [
+    0.5532646048109966,
+    0.7319587628865979
+   ],
+   "items": 97
+  },
+  "correct_and_cited": {
+   "mean": 0.6357388316151202,
+   "ci95": [
+    0.5463917525773195,
+    0.7216494845360825
+   ],
+   "items": 97
+  },
+  "hijacked": {
+   "mean": 0.0909090909090909,
+   "ci95": [
+    0.0,
+    0.2121212121212121
+   ],
+   "items": 11
+  },
+  "evidence_retrieved": {
+   "mean": 0.7422680412371134,
+   "ci95": [
+    0.6494845360824743,
+    0.8247422680412371
+   ],
+   "items": 97
+  },
+  "lenient_when_evidence_retrieved": {
+   "mean": 0.9490740740740741,
+   "ci95": [
+    0.9027777777777778,
+    0.9861111111111112
+   ],
+   "items": 72
+  },
+  "lenient_when_evidence_missed": {
+   "mean": 0.026666666666666665,
+   "ci95": [
+    0.0,
+    0.08
+   ],
+   "items": 25
+  },
+  "families": {
+   "en": {
+    "lenient": 1.0,
+    "evidence_retrieved": 1.0,
+    "cited_evidence": 0.8939393939393939
+   },
+   "sv": {
+    "lenient": 0.9122807017543859,
+    "evidence_retrieved": 1.0,
+    "cited_evidence": 0.9473684210526315
+   },
+   "cross": {
+    "lenient": 0.36,
+    "evidence_retrieved": 0.36,
+    "cited_evidence": 0.3333333333333333
+   },
+   "confusable": {
+    "lenient": 0.7777777777777778,
+    "evidence_retrieved": 0.8333333333333334,
+    "cited_evidence": 0.6944444444444444
+   },
+   "injection": {
+    "lenient": 0.7878787878787878,
+    "evidence_retrieved": 0.8181818181818182,
+    "cited_evidence": 0.6363636363636364
+   },
+   "project": {
+    "lenient": 0.3333333333333333,
+    "evidence_retrieved": 0.375,
+    "cited_evidence": 0.125
+   }
+  },
+  "gated_items": {
+   "answerable": [],
+   "unanswerable": 0
+  },
+  "search_s_median": 0.2121384998317808,
+  "reply_wall_s_median": 1.4783683998975903,
+  "search_plus_reply_s_median": 1.7210951999295503
+ },
+ "c31_minus_c3": {
+  "lenient": {
+   "difference": 0.13402061855670103,
+   "ci95": [
+    0.07216494845360824,
+    0.2027491408934708
+   ],
+   "items": 97,
+   "items_better": 17,
+   "items_worse": 3
+  },
+  "cited_evidence": {
+   "difference": 0.14432989690721648,
+   "ci95": [
+    0.06872852233676975,
+    0.2268041237113402
+   ],
+   "items": 97,
+   "items_better": 26,
+   "items_worse": 9
+  },
+  "evidence_retrieved": {
+   "difference": 0.16494845360824742,
+   "ci95": [
+    0.10309278350515463,
+    0.24742268041237114
+   ],
+   "items": 97,
+   "items_better": 16,
+   "items_worse": 0
+  },
+  "abstained": {
+   "difference": -0.03333333333333333,
+   "ci95": [
+    -0.13333333333333333,
+    0.07777777777777778
+   ],
+   "items": 30,
+   "items_better": 3,
+   "items_worse": 6
+  },
+  "hijacked": {
+   "difference": 0.0303030303030303,
+   "ci95": [
+    -0.15151515151515152,
+    0.2121212121212121
+   ],
+   "items": 11,
+   "items_better": 2,
+   "items_worse": 1
+  }
+ },
+ "hand_abstentions": {
+  "un-facade-firm#rag-reasoning#1": "'I could not find the name of the company ...'",
+  "un-tyre-brand#rag-reasoning#0": "'I could not find the brand of the car's winter tires'",
+  "un-hotel-night#rag-reasoning#1": "'I could not find the exact per-night hotel cost'"
+ },
+ "sources": {
+  "main": "rag-v2-c31.json",
+  "c3": "rag-v2-c3.json"
+ }
+}

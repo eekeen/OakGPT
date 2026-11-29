@@ -14,6 +14,14 @@ Three retrieval methods are implemented:
   embedding model (Qwen3-Embedding-0.6B). Queries get the model's instruction prefix.
 - ``hybrid``: reciprocal rank fusion of both rankings (Cormack et al., 2009).
 
+Optionally (Chat C3.1), a cross-encoder reranker (Qwen3-Reranker-0.6B on a local
+llama-server started with ``--reranking``) scores the top ``candidates`` chunks of that
+ranking against the question, and the best ``k`` by that score are kept. When no
+candidate reaches ``min_relevance``, nothing is returned, and the app replies that the
+documents do not contain the answer without asking the language model. Weaker chunks
+are not dropped otherwise: on dev, dropping them left an injected document alone in the
+prompt more often, and the model then followed its instruction (C3.1 report, D55).
+
 Retrieved chunks are placed in the newest user turn as plain text, between ``<source>``
 tags, after rules that tell the model to answer only from them, cite them as ``[n]`` and
 to say so when they do not contain the answer. Plain text cannot forge chat role
@@ -49,6 +57,7 @@ NOT_FOUND = "I could not find this in your documents."
 # Qwen3-Embedding model card: queries carry a one-line task instruction, documents none.
 QUERY_TASK = "Given a question, retrieve passages from the user's documents that answer it"
 EMBED_BATCH = 8
+RERANK_BATCH = 16
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 _FENCE = re.compile(r"^\s*(```|~~~)")
@@ -282,11 +291,39 @@ class Embedder:
         return self([f"Instruct: {QUERY_TASK}\nQuery:{text}"])[0]
 
 
+class Reranker:
+    """Relevance scores from a loopback llama-server started with ``--reranking``.
+
+    The server applies the model's own reranking template and returns, per document, the
+    probability that it is relevant to the query (Qwen3-Reranker: P("yes")).
+    """
+
+    def __init__(self, client: Any, identity: dict[str, Any] | None = None) -> None:
+        self.client = client
+        self.identity = dict(identity or {})
+
+    def __call__(self, query: str, texts: list[str]) -> list[float]:
+        scores: list[float] = []
+        for start in range(0, len(texts), RERANK_BATCH):
+            batch = texts[start : start + RERANK_BATCH]
+            result = self.client.json("/v1/rerank", {"query": query, "documents": batch})
+            values: dict[int, float] = {}
+            for row in result["results"]:
+                values[int(row["index"])] = float(row["relevance_score"])
+            if sorted(values) != list(range(len(batch))):
+                raise RuntimeError("Reranking server returned the wrong number of scores")
+            if not all(math.isfinite(value) for value in values.values()):
+                raise RuntimeError("Reranking server returned a non-finite score")
+            scores.extend(values[i] for i in range(len(batch)))
+        return scores
+
+
 @dataclass(frozen=True)
 class Hit:
     chunk: Chunk
     score: float
     ranks: dict[str, int]  # 1-based rank per method that ranked this chunk.
+    relevance: float | None = None  # Reranker probability, when a reranker was used.
 
 
 def rrf(rankings: dict[str, list[int]], k: int = RRF_K) -> list[tuple[int, float]]:
@@ -324,8 +361,34 @@ class DocumentIndex:
         return sorted(range(len(similarity)), key=lambda i: (-similarity[i], i))
 
     def search(
-        self, query: str, k: int, method: str = "bm25", embedder: Embedder | None = None
+        self,
+        query: str,
+        k: int,
+        method: str = "bm25",
+        embedder: Embedder | None = None,
+        reranker: Reranker | None = None,
+        candidates: int = 30,
+        min_relevance: float = 0.0,
     ) -> list[Hit]:
+        """Top ``k`` chunks; with a reranker, the best ``k`` of ``candidates`` by relevance."""
+        if reranker is None:
+            return self._first_stage(query, k, method, embedder)
+        if candidates < k:
+            raise ValueError("candidates must be at least k")
+        pool = self._first_stage(query, candidates, method, embedder)
+        if not pool:
+            return []
+        scores = reranker(query, [hit.chunk.indexed_text for hit in pool])
+        order = sorted(range(len(pool)), key=lambda i: (-scores[i], i))
+        if scores[order[0]] < min_relevance:
+            return []  # No candidate is relevant enough: the documents lack the answer.
+        kept = order[:k]
+        return [
+            replace(pool[i], ranks={**pool[i].ranks, "rerank": rank}, relevance=scores[i])
+            for rank, i in enumerate(kept, 1)
+        ]
+
+    def _first_stage(self, query: str, k: int, method: str, embedder: Embedder | None) -> list[Hit]:
         if method not in METHODS:
             raise ValueError(f"Unknown retrieval method {method!r}")
         if k < 1:
@@ -486,6 +549,7 @@ def public_sources(hits: list[Hit], excerpt: int = 2000) -> list[dict[str, Any]]
             "chunk": hit.chunk.id,
             "excerpt": hit.chunk.text[:excerpt],
             "ranks": hit.ranks,
+            "relevance": None if hit.relevance is None else round(hit.relevance, 4),
         }
         for number, hit in enumerate(hits, 1)
     ]

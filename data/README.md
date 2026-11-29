@@ -18,6 +18,11 @@ test) over a 65-file corpus of OakGPT's own documentation at commit `02b9d7b` pl
 invented notes, two in Swedish and two with planted prompt injections. See its
 [README](eval/rag_eval_v1/README.md).
 
+`eval/rag_eval_v2/` is the Chat C3.1 test set: 127 test questions over 23 invented notes
+in Swedish and English and a later snapshot (`1c2d5c4`) of the project documentation. It
+includes version conflicts, four new injection styles and 30 near-miss questions with no
+answer. See its [README](eval/rag_eval_v2/README.md).
+
 `finetune/c2_distill_v1/` is the Chat C2 training data. It contains generated prompts,
 contamination statistics, and the local model's reasoning-mode answers (`distilled/`).
 `eval/c2_open_probe_v1/` holds 12 open-ended prompts used only to measure reply length.

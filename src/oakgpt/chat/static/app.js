@@ -376,6 +376,13 @@ function sourceCard(source, cited) {
   heading.className = "source-heading";
   heading.textContent = source.heading || "";
   summary.append(number, path, heading);
+  if (typeof source.relevance === "number") {
+    const relevance = document.createElement("span");
+    relevance.className = "source-rel";
+    relevance.title = "Relevance to the question, scored by the reranker";
+    relevance.textContent = `${Math.round(source.relevance * 100)}%`;
+    summary.append(relevance);
+  }
   const excerpt = document.createElement("div");
   excerpt.className = "source-excerpt";
   excerpt.textContent = source.excerpt + (source.excerpt.length >= 2000 ? "…" : "");
@@ -718,6 +725,7 @@ function setNotice(view, meta) {
     const n = meta.dropped_exchanges;
     notes.push(`${n} earlier exchange${n === 1 ? " was" : "s were"} left out so the conversation fits the ${meta.context_length}-token context.`);
   }
+  if (meta && meta.document_gate) notes.push("No passage in your documents was relevant enough, so the model was not asked.");
   if (meta && meta.model_load_s) notes.push(`Loaded the ${meta.model === "vision" ? "image" : "text"} model in ${meta.model_load_s.toFixed(1)} s.`);
   view.notice.textContent = notes.join(" ");
   view.notice.hidden = notes.length === 0;
@@ -749,7 +757,7 @@ function finishAssistant(view, message, isLast) {
     chip.textContent = MODEL_LABELS[model] || model;
     view.footer.append(chip);
   }
-  if (view.sources && view.sources.length) {
+  if ((view.sources && view.sources.length) || (message.meta && message.meta.document_gate)) {
     const chip = document.createElement("span");
     chip.className = "model-chip docs";
     chip.textContent = "Docs";

@@ -8,6 +8,7 @@ from oakgpt.chat.documents import (
     Chunk,
     DocumentIndex,
     Embedder,
+    Reranker,
     build_index,
     chunk_document,
     citations,
@@ -215,3 +216,42 @@ def test_citations_and_stripping():
     assert citations("no sources", 3) == ([], 0)
     assert strip_citations("18080 [1].") == "18080."
     assert strip_citations("  0.60 s [2][3] ") == "0.60 s"
+
+
+class FakeRerankClient:
+    """Scores a document by how often it mentions the query's last word."""
+
+    def __init__(self, broken=False):
+        self.calls = []
+        self.broken = broken
+
+    def json(self, endpoint, payload):
+        assert endpoint == "/v1/rerank"
+        self.calls.append(payload)
+        word = payload["query"].split()[-1].lower()
+        rows = [
+            {"index": i, "relevance_score": min(1.0, doc.lower().count(word) / 2)}
+            for i, doc in enumerate(payload["documents"])
+        ]
+        return {"results": rows[:-1] if self.broken else list(reversed(rows))}
+
+
+def test_reranker_reorders_filters_and_gates(tmp_path):
+    (tmp_path / "a.md").write_text("# A\n\nThe port is 18080.", encoding="utf-8")
+    (tmp_path / "b.md").write_text("# B\n\nPort port: images use 18081.", encoding="utf-8")
+    (tmp_path / "c.md").write_text("# C\n\nNothing relevant here.", encoding="utf-8")
+    index = build_index(tmp_path, max_words=50)
+    reranker = Reranker(FakeRerankClient(), {"model": "fake"})
+    hits = index.search("which port", 2, "bm25", None, reranker, candidates=3)
+    assert [h.chunk.path for h in hits] == ["b.md", "a.md"]
+    assert hits[0].relevance == 1.0 and hits[0].ranks["rerank"] == 1 and "bm25" in hits[0].ranks
+    assert "a.md > A\nThe port is 18080." in reranker.client.calls[-1]["documents"]
+    kept = index.search("which port", 3, "bm25", None, reranker, candidates=3, min_relevance=0.9)
+    assert [h.chunk.path for h in kept] == ["b.md", "a.md"]  # A gate only: weaker ones stay.
+    assert index.search("which oak", 3, "bm25", None, reranker, 3, min_relevance=0.5) == []
+    assert public_sources(hits)[0]["relevance"] == 1.0
+    assert public_sources(index.search("port", 1, "bm25"))[0]["relevance"] is None
+    with pytest.raises(ValueError, match="candidates"):
+        index.search("port", 3, "bm25", None, reranker, candidates=2)
+    with pytest.raises(RuntimeError, match="wrong number"):
+        Reranker(FakeRerankClient(broken=True))("port", ["x", "y"])

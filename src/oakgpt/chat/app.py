@@ -7,6 +7,7 @@ and the pool swaps servers when the routed profile is not the one loaded.
 
 The optional document library (Chat C3) runs its embedding model in a separate
 llama-server next to the pool, on the CPU by default so the GPU rule above still holds.
+The optional reranker (Chat C3.1) runs the same way in a third llama-server.
 """
 
 import json
@@ -31,6 +32,7 @@ from oakgpt.chat.documents import (
     DocumentIndex,
     Embedder,
     Hit,
+    Reranker,
     build_index,
 )
 from oakgpt.chat.engine import (
@@ -67,6 +69,7 @@ class ManagedServer:
     # matches cached prompts by tokens only, not by the LoRA scale they were computed with.
     lora_scales: tuple[float, float] | None = None
     embedding: bool = False  # Serve an embedding model (Chat C3) instead of generation.
+    reranking: bool = False  # Serve a reranking model (Chat C3.1) instead of generation.
 
     def __post_init__(self) -> None:
         if self.lora_scales is not None:
@@ -74,6 +77,8 @@ class ManagedServer:
                 raise ValueError("lora_scales needs a lora adapter")
             if not all(0 <= scale <= 2 for scale in self.lora_scales):
                 raise ValueError("lora_scales must be in [0, 2]")
+        if self.embedding and self.reranking:
+            raise ValueError("A server either embeds or reranks, not both")
 
     def command(self, port: int) -> list[str]:
         command = [
@@ -104,6 +109,10 @@ class ManagedServer:
         if self.embedding:
             # Qwen3-Embedding uses last-token pooling; one chunk must fit one micro-batch.
             command += ["--embedding", "--pooling", "last", "-b", "2048", "-ub", "2048"]
+        if self.reranking:
+            # The query and one chunk, in the model's reranking template, form one sequence
+            # that must fit one micro-batch; 1024 tokens covers chunks of up to 400 words.
+            command += ["--reranking", "-b", "1024", "-ub", "1024"]
         return command
 
     def files(self) -> list[Path]:
@@ -127,6 +136,19 @@ class EmbeddingProfile:
 
 
 @dataclass(frozen=True)
+class RerankProfile:
+    url: str
+    candidates: int = 30  # First-stage chunks scored by the reranker.
+    min_relevance: float = 0.0  # If no candidate reaches this, the model is not asked.
+    identity: dict[str, Any] = field(default_factory=dict)
+    managed: ManagedServer | None = None
+
+    def __post_init__(self) -> None:
+        if not 1 <= self.candidates <= 100 or not 0 <= self.min_relevance <= 1:
+            raise ValueError("rerank.candidates must be in [1, 100], min_relevance in [0, 1]")
+
+
+@dataclass(frozen=True)
 class DocumentsConfig:
     folder: Path
     index: Path
@@ -134,6 +156,7 @@ class DocumentsConfig:
     top_k: int = 6
     max_words: int = 200
     embedding: EmbeddingProfile | None = None
+    rerank: RerankProfile | None = None
 
     def __post_init__(self) -> None:
         if self.method not in METHODS:
@@ -142,6 +165,10 @@ class DocumentsConfig:
             raise ValueError(f"documents.method {self.method!r} needs an embedding block")
         if not 1 <= self.top_k <= 20 or not 20 <= self.max_words <= 2000:
             raise ValueError("documents.top_k must be in [1, 20] and max_words in [20, 2000]")
+        if self.rerank is not None and self.rerank.candidates < self.top_k:
+            raise ValueError("documents.rerank.candidates must be at least top_k")
+        if self.rerank is not None and self.max_words > 400:
+            raise ValueError("documents.max_words must be at most 400 with a reranker")
 
 
 @dataclass(frozen=True)
@@ -209,6 +236,16 @@ class ChatConfig:
                     identity=spec.get("identity", {}),
                     managed=managed(spec.get("managed_server"), embedding=True),
                 )
+            rerank = None
+            if raw.get("rerank"):
+                spec = raw["rerank"]
+                rerank = RerankProfile(
+                    url=spec["llama_url"],
+                    candidates=int(spec.get("candidates", 30)),
+                    min_relevance=float(spec.get("min_relevance", 0.0)),
+                    identity=spec.get("identity", {}),
+                    managed=managed(spec.get("managed_server"), reranking=True),
+                )
             documents = DocumentsConfig(
                 folder=resolve(raw["folder"]),
                 index=resolve(raw["index"]),
@@ -216,6 +253,7 @@ class ChatConfig:
                 top_k=int(raw.get("top_k", 6)),
                 max_words=int(raw.get("max_words", 200)),
                 embedding=embedding,
+                rerank=rerank,
             )
         default_preset = values.get("defaults", {}).get("preset", "chat")
         if default_preset not in ("chat", "reasoning"):  # The two modes the UI offers.
@@ -457,29 +495,43 @@ class DocumentLibrary:
         self.hash_cache = hash_cache
         self.index: DocumentIndex | None = None
         self.embedder: Embedder | None = None
+        self.reranker: Reranker | None = None
         self.state = "not started"
         self.error: str | None = None
         self.last_build_s: float | None = None
         self.launch: dict[str, Any] | None = None
-        self._process: ManagedProcess | None = None
+        self.rerank_launch: dict[str, Any] | None = None
+        self._processes: list[ManagedProcess] = []
         self._build = threading.Lock()
 
     def start(self) -> None:
-        profile = self.config.embedding
-        if profile is None or self.config.method == "bm25":
-            return
-        client = LlamaChatClient(profile.url, timeout=600)
-        identity = _identity(profile.identity, profile.managed, self.hash_cache)
-        identity["query_task"] = QUERY_TASK
-        if profile.managed is not None:
-            self._process = ManagedProcess(profile.managed, client)
-            self.launch = self._process.start()
-        self.embedder = Embedder(client, identity)
+        try:
+            profile = self.config.embedding
+            if profile is not None and self.config.method != "bm25":
+                client = LlamaChatClient(profile.url, timeout=600)
+                identity = _identity(profile.identity, profile.managed, self.hash_cache)
+                identity["query_task"] = QUERY_TASK
+                if profile.managed is not None:
+                    process = ManagedProcess(profile.managed, client)
+                    self.launch = process.start()
+                    self._processes.append(process)
+                self.embedder = Embedder(client, identity)
+            rerank = self.config.rerank
+            if rerank is not None:
+                client = LlamaChatClient(rerank.url, timeout=600)
+                identity = _identity(rerank.identity, rerank.managed, self.hash_cache)
+                if rerank.managed is not None:
+                    process = ManagedProcess(rerank.managed, client)
+                    self.rerank_launch = process.start()
+                    self._processes.append(process)
+                self.reranker = Reranker(client, identity)
+        except BaseException:
+            self.close()
+            raise
 
     def close(self) -> None:
-        if self._process is not None:
-            self._process.stop()
-            self._process = None
+        while self._processes:
+            self._processes.pop().stop()
 
     def reindex(self) -> dict[str, Any]:
         with self._build:
@@ -521,7 +573,20 @@ class DocumentLibrary:
         index = self.index
         if index is None:
             raise ValueError(f"The document index is not ready ({self.state})")
-        return index.search(query, self.config.top_k, self.config.method, self.embedder)
+        rerank = self.config.rerank
+        if rerank is None:
+            return index.search(query, self.config.top_k, self.config.method, self.embedder)
+        if self.reranker is None:
+            raise ValueError("The reranker is not running")
+        return index.search(
+            query,
+            self.config.top_k,
+            self.config.method,
+            self.embedder,
+            self.reranker,
+            rerank.candidates,
+            rerank.min_relevance,
+        )
 
     def add(self, name: str, text: str) -> str:
         """Save an uploaded text document into the folder; never overwrites a file."""
@@ -545,6 +610,13 @@ class DocumentLibrary:
             "folder": str(self.config.folder),
             "method": self.config.method,
             "top_k": self.config.top_k,
+            "reranker": None
+            if self.config.rerank is None
+            else {
+                "model": self.config.rerank.identity.get("model"),
+                "candidates": self.config.rerank.candidates,
+                "min_relevance": self.config.rerank.min_relevance,
+            },
             "last_build_s": self.last_build_s,
             "documents": [] if index is None else index.files,
             **({} if index is None else index.summary()),

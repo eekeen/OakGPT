@@ -271,6 +271,8 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   border-radius: 5px; background: var(--surface-2); color: var(--muted); font-size: 11px;
   font-weight: 600; }
 .source.cited .source-n { background: var(--accent-soft); color: var(--accent); }
+.source-rel { flex: none; color: var(--muted); font-size: 11px;
+  font-variant-numeric: tabular-nums; }
 .source-path { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; min-width: 0; }
 @media (max-width: 640px) {
   .source summary { flex-wrap: wrap; }

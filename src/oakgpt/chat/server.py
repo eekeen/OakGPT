@@ -18,7 +18,7 @@ from importlib.resources import files
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
-from oakgpt.chat.documents import Hit, ground, public_sources
+from oakgpt.chat.documents import NOT_FOUND, Hit, ground, public_sources
 from oakgpt.chat.engine import ChatSettings, settings_from
 from oakgpt.chat.store import ConversationStore, ImageStore, now
 from oakgpt.chat.template import Message
@@ -61,6 +61,12 @@ class Library(Protocol):
     def status(self) -> dict[str, Any]: ...
     def add(self, name: str, text: str) -> str: ...
     def reindex_async(self) -> bool: ...
+
+
+def not_found_events() -> Generator[dict[str, Any], None, None]:
+    """The reply when no passage is relevant enough: fixed text, no language model."""
+    yield {"type": "meta", "model": None, "document_gate": True}
+    yield {"type": "answer", "text": NOT_FOUND}
 
 
 class ApiError(Exception):
@@ -377,12 +383,16 @@ class Handler(BaseHTTPRequestHandler):
         messages = conversation_messages(conversation, store.images)
         sources: list[dict[str, Any]] | None = None
         try:
+            gated = False
             if documents and self.app.documents is not None:
                 # The search uses the user's own words; the model sees them with sources.
                 hits = self.app.documents.search(messages[-1].content)
-                messages = ground(messages, hits)
                 sources = public_sources(hits)
-            events = self.app.respond(messages, settings)
+                # No relevant passage (C3.1): say so instead of letting the model guess.
+                gated = not hits
+                if not gated:
+                    messages = ground(messages, hits)
+            events = not_found_events() if gated else self.app.respond(messages, settings)
             first = next(events)  # Context planning errors surface before the stream opens.
             if sources is not None:
                 first["sources"] = sources

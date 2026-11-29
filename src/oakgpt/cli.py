@@ -90,7 +90,9 @@ def main() -> None:
     rag_eval.add_argument("--config", type=Path, required=True)
     rag_eval.add_argument("--dataset", type=Path, required=True)
     rag_eval.add_argument("--output", type=Path, required=True)
-    rag_eval.add_argument("--split", choices=["dev", "test"], required=True)
+    rag_eval.add_argument(
+        "--split", choices=["dev", "test", "all"], required=True, help="all: every item"
+    )
     rag_eval.add_argument("--repeats", type=int, default=3)
     rag_eval.add_argument(
         "--conditions",
@@ -139,7 +141,7 @@ def main() -> None:
                 args.output,
                 args.repeats,
                 conditions,
-                args.split,
+                None if args.split == "all" else args.split,
                 args.index,
             )
             print(json.dumps(summary, indent=2))
